@@ -1,0 +1,33 @@
+# Default configuration for llm-quant CLI
+# CLI arguments override these values.
+
+model: "Qwen/Qwen3-0.6B"
+scheme: "W4A16"
+algorithm: "gptq"
+
+calibration:
+  dataset: "wikitext"
+  dataset_config_name: "wikitext-2-raw-v1"
+  num_samples: 256
+  max_seq_length: 4096
+
+evaluation:
+  max_tokens: 5000
+  stride: 512
+
+quantization:
+  targets: "Linear"
+  ignore:
+    - "lm_head"
+  block_size: 128
+  dampening_frac: 0.01
+  actorder: "static"
+  # SmoothQuant — auto-enabled for W8A8/W4A8 schemes
+  smoothquant: false
+  smoothing_strength: 0.8
+
+output:
+  model_dir: null   # auto: ../models/{model_name}-{scheme}-{algorithm}
+  report_dir: "reports"
+
+device: "cpu"
