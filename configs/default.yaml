@@ -22,12 +22,12 @@ quantization:
   block_size: 128
   dampening_frac: 0.01
   actorder: "static"
-  # SmoothQuant — auto-enabled for W8A8/W4A8 schemes
+  # SmoothQuant – auto-enabled for W8A8/W4A8 schemes
   smoothquant: false
   smoothing_strength: 0.8
 
 output:
-  model_dir: null   # auto: ../models/{model_name}-{scheme}-{algorithm}
+  model_dir: null   # auto: models/{model_name}-{scheme}-{algorithm}
   report_dir: "reports"
 
 device: "cpu"

@@ -3,6 +3,11 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 *.egg-info/
 dist/
 build/
@@ -21,10 +26,6 @@ env/
 .agents/
 .gemini/
 *.webm
-
-# Application database artifacts
-*.db
-safety_audit.db
 
 # Editor & OS metadata
 .vscode/

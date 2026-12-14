@@ -1,0 +1,91 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "llm-quant-cli"
+version = "0.2.0"
+description = "Post-training quantization (PTQ) sandbox CLI for LLMs – automate quantize, evaluate, and report."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = [
+    "llm",
+    "quantization",
+    "ptq",
+    "gptq",
+    "awq",
+    "autoround",
+    "smoothquant",
+    "llmcompressor",
+    "perplexity",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "compressed-tensors>=0.9.0",
+    "datasets>=2.18.0",
+    "llmcompressor>=0.5.0",
+    "pyyaml>=6.0.0",
+    "torch>=2.1.0",
+    "transformers>=4.45.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.14.0",
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "pyyaml>=6.0.0",
+    "ruff>=0.9.0",
+    "types-PyYAML>=6.0.12",
+]
+
+[project.scripts]
+llm-quant = "llm_quant_cli.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/arman1o1/llm-quant-cli"
+Repository = "https://github.com/arman1o1/llm-quant-cli"
+Issues = "https://github.com/arman1o1/llm-quant-cli/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_quant_cli"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+mypy_path = "src"
+packages = ["llm_quant_cli"]
+
+[[tool.mypy.overrides]]
+module = [
+    "datasets.*",
+    "huggingface_hub.*",
+    "llmcompressor.*",
+    "torch.*",
+    "transformers.*",
+]
+ignore_missing_imports = true
