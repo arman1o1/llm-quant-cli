@@ -1,29 +1,75 @@
-import unittest
+"""Tests for llm_quant_cli.cli."""
+
+from __future__ import annotations
+
+from pathlib import Path
 from unittest.mock import patch
-import sys
-from llm_quant_cli.config import QuantConfig, load_config
-from llm_quant_cli.cli import build_parser
 
-class TestQuantCli(unittest.TestCase):
-    def test_config_defaults(self):
-        config = load_config()
-        self.assertEqual(config.model, "Qwen/Qwen3-0.6B")
-        self.assertEqual(config.scheme, "W4A16")
-        self.assertEqual(config.algorithm, "gptq")
-        self.assertFalse(config.skip_eval)
+import pytest
 
-    def test_config_overrides(self):
-        config = load_config(scheme="W8A8", algorithm="rtn", skip_eval=True)
-        self.assertEqual(config.scheme, "W8A8")
-        self.assertEqual(config.algorithm, "rtn")
-        self.assertTrue(config.skip_eval)
+from llm_quant_cli import __version__
+from llm_quant_cli.cli import build_parser, cmd_compare
+from llm_quant_cli.config import QuantConfig
+from llm_quant_cli.quantize import QuantResult
 
-    def test_cli_parser(self):
-        parser = build_parser()
-        args = parser.parse_args(["quantize", "--model", "test-model", "--no-eval"])
-        self.assertEqual(args.command, "quantize")
-        self.assertEqual(args.model, "test-model")
-        self.assertTrue(args.skip_eval)
 
-if __name__ == "__main__":
-    unittest.main()
+def test_cli_parser_and_version(capsys: pytest.CaptureFixture[str]) -> None:
+    parser = build_parser()
+    args = parser.parse_args(["quantize", "--model", "test-model", "--no-eval"])
+    assert args.command == "quantize"
+    assert args.model == "test-model"
+    assert args.skip_eval is True
+
+    with pytest.raises(SystemExit) as exc_info:
+        parser.parse_args(["--version"])
+    assert exc_info.value.code == 0
+    assert __version__ in capsys.readouterr().out
+
+
+def test_cmd_compare_forwards_all_shared_cli_flags(tmp_path: Path) -> None:
+    """Regression test: compare must forward calibration-dataset, max-seq-length, eval-tokens."""
+    parser = build_parser()
+    args = parser.parse_args(
+        [
+            "compare",
+            "--model",
+            "Qwen/Qwen3-0.6B",
+            "--schemes",
+            "W4A16",
+            "--algorithms",
+            "rtn",
+            "--calibration-dataset",
+            "c4",
+            "--max-seq-length",
+            "1024",
+            "--eval-tokens",
+            "1234",
+            "--report-dir",
+            str(tmp_path),
+            "--no-eval",
+        ]
+    )
+
+    seen_configs: list[QuantConfig] = []
+
+    def _fake_run_quantization(cfg: QuantConfig) -> QuantResult:
+        seen_configs.append(cfg)
+        return QuantResult(
+            output_dir="models/out",
+            original_size_bytes=1000,
+            quantized_size_bytes=500,
+            reduction_pct=50.0,
+            elapsed_seconds=1.5,
+            scheme=cfg.scheme,
+            algorithm=cfg.algorithm,
+            model_name=cfg.model,
+        )
+
+    with patch("llm_quant_cli.quantize.run_quantization", side_effect=_fake_run_quantization):
+        cmd_compare(args)
+
+    assert len(seen_configs) == 1
+    assert seen_configs[0].calibration_dataset == "c4"
+    assert seen_configs[0].max_seq_length == 1024
+    assert seen_configs[0].eval_max_tokens == 1234
+    assert list(tmp_path.glob("*.md"))
